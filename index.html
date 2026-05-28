@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LodGPA - 15-Point GPA Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        
+        * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+
+        .theme-dark-glow {
+            --bg-primary: #09090b; --bg-secondary: #111113; --bg-card: #111113; --bg-input: #1a1a1e;
+            --text-primary: #fafafa; --text-secondary: #a1a1aa; --text-muted: #71717a;
+            --accent: #6366f1; --accent-light: #818cf8; --accent-glow: rgba(99, 102, 241, 0.25);
+            --border: rgba(255,255,255,0.08); --card-border: rgba(255,255,255,0.06);
+            --grade-a: #34d399; --grade-b: #a3e635; --grade-c: #fbbf24; --grade-d: #f87171; --grade-f: #ef4444;
+            --progress-bg: rgba(255,255,255,0.06); --export-btn: #3f3f46; --export-btn-hover: #27272a;
+        }
+        .theme-clean-white {
+            --bg-primary: #f4f4f5; --bg-secondary: #ffffff; --bg-card: #ffffff; --bg-input: #fafafa;
+            --text-primary: #09090b; --text-secondary: #52525b; --text-muted: #a1a1aa;
+            --accent: #6366f1; --accent-light: #818cf8; --accent-glow: rgba(99,102,241,0.12);
+            --border: rgba(0,0,0,0.08); --card-border: rgba(0,0,0,0.1);
+            --grade-a: #059669; --grade-b: #65a30d; --grade-c: #d97706; --grade-d: #dc2626; --grade-f: #b91c1c;
+            --progress-bg: rgba(0,0,0,0.06); --export-btn: #27272a; --export-btn-hover: #18181b;
+        }
+        .theme-soft-pastel {
+            --bg-primary: #fdf2f8; --bg-secondary: #ffffff; --bg-card: #ffffff; --bg-input: #fdf2f8;
+            --text-primary: #500724; --text-secondary: #9d174d; --text-muted: #be185d;
+            --accent: #ec4899; --accent-light: #f472b6; --accent-glow: rgba(236,72,153,0.15);
+            --border: rgba(236,72,153,0.12); --card-border: rgba(236,72,153,0.15);
+            --grade-a: #059669; --grade-b: #65a30d; --grade-c: #d97706; --grade-d: #dc2626; --grade-f: #b91c1c;
+            --progress-bg: rgba(236,72,153,0.1); --export-btn: #be185d; --export-btn-hover: #9d174d;
+        }
+
+        body { background-color: var(--bg-primary); color: var(--text-primary); transition: background-color 0.5s, color 0.5s; overflow-x: hidden; }
+
+        .cursor-glow { width:24px;height:24px;border:2px solid var(--accent);border-radius:50%;position:fixed;pointer-events:none;z-index:9999;transition:width .2s,height .2s,background .2s;box-shadow:0 0 15px var(--accent-glow);transform:translate(-50%,-50%); }
+        .cursor-glow.hover { width:48px;height:48px;background:var(--accent-glow); }
+
+        .card { background:var(--bg-card);border:1px solid var(--card-border);border-radius:28px;padding:28px;transition:all .4s; }
+        .grade-input { background:var(--bg-input);border:1px solid var(--border);color:var(--text-primary);transition:all .3s; }
+        .grade-input:focus { border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-glow); }
+        .grade-input option { background:var(--bg-secondary);color:var(--text-primary); }
+        .btn-outline { background:transparent;border:1px solid var(--border);color:var(--text-primary);transition:all .3s; }
+        .btn-outline:hover { background:var(--accent-glow);border-color:var(--accent); }
+        .btn-export { background:var(--export-btn);color:#fff;border:none;transition:all .3s;box-shadow:0 4px 15px rgba(0,0,0,.2); }
+        .btn-export:hover { background:var(--export-btn-hover);transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,0,0,.3); }
+        .gpa-display { font-variant-numeric:tabular-nums;letter-spacing:-0.04em; }
+        .animate-count { animation:countUp .8s cubic-bezier(.16,1,.3,1); }
+        @keyframes countUp { from{opacity:0;transform:scale(.85) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)} }
+        .fade-in { animation:fadeIn .4s ease-out; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)} }
+        .subject-row { background:var(--bg-input);border:1px solid var(--border);border-radius:14px;padding:14px 18px;transition:all .25s; }
+        .subject-row:hover { border-color:var(--accent);transform:translateX(3px); }
+        .theme-btn { transition:all .3s;white-space:nowrap; }
+        .theme-btn.active { background:var(--accent);color:#fff; }
+        .theme-btn:not(.active) { color:var(--text-secondary); }
+        .theme-btn:not(.active):hover { color:var(--text-primary); }
+        .progress-track { background:var(--progress-bg); }
+        .progress-fill { background:linear-gradient(90deg,var(--accent),var(--accent-light));transition:width .8s cubic-bezier(.16,1,.3,1); }
+        ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg-primary)}::-webkit-scrollbar-thumb{background:var(--text-muted);border-radius:3px}
+        .splash-screen{position:fixed;inset:0;background:var(--bg-primary);z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .8s,visibility .8s}
+        .splash-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+        .logo-icon{width:72px;height:72px;background:linear-gradient(135deg,var(--accent),var(--accent-light));border-radius:18px;display:flex;align-items:center;justify-content:center;margin-bottom:28px;box-shadow:0 15px 50px var(--accent-glow);animation:float 3s ease-in-out infinite}
+        @keyframes float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-12px) rotate(2deg)}}
+        @keyframes loadBar{from{width:0}to{width:100%}}
+        .grade-a{color:var(--grade-a)}.grade-aplus{color:var(--grade-a)}.grade-aminus{color:var(--grade-a)}
+        .grade-bplus{color:var(--grade-b)}.grade-b{color:var(--grade-b)}.grade-bminus{color:var(--grade-b)}
+        .grade-cplus{color:var(--grade-c)}.grade-c{color:var(--grade-c)}.grade-cminus{color:var(--grade-c)}
+        .grade-dplus{color:var(--grade-d)}.grade-d{color:var(--grade-d)}.grade-dminus{color:var(--grade-d)}
+        .grade-f{color:var(--grade-f)}.grade-default{color:var(--text-muted)}
+        .name-input{background:transparent;border:none;outline:none;color:var(--text-primary);transition:color .4s}
+        .name-input::placeholder{color:var(--text-muted)}
+        .delete-btn{color:var(--text-muted);transition:all .2s}.delete-btn:hover{color:var(--grade-f)}
+        .stat-label{color:var(--text-muted);transition:color .4s}.stat-value{color:var(--text-primary);transition:color .4s}
+        .ref-row:hover{background:var(--accent-glow)}.ref-border{border-color:var(--border);transition:border-color .4s}
+
+        .mode-tab { padding: 8px 20px; border-radius: 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; cursor: pointer; transition: all 0.3s; border: none; }
+        .mode-tab.active { background: var(--accent); color: #fff; box-shadow: 0 4px 15px var(--accent-glow); }
+        .mode-tab:not(.active) { background: transparent; color: var(--text-muted); }
+        .mode-tab:not(.active):hover { color: var(--text-primary); background: var(--accent-glow); }
+
+        .semester-block { border: 1px solid var(--card-border); border-radius: 20px; padding: 20px; margin-bottom: 20px; background: var(--bg-card); transition: all 0.3s; }
+        .term-block { border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-top: 12px; background: var(--bg-input); }
+        .term-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        .term-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-light); }
+        .semester-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+        .semester-gpa-badge { background: var(--accent-glow); border: 1px solid var(--accent); color: var(--accent-light); font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+        .weight-input { width: 64px; background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text-primary); border-radius: 8px; padding: 6px 8px; font-size: 12px; font-weight: 600; text-align: center; outline: none; transition: all 0.3s; }
+        .weight-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+        .overall-adv-gpa { font-size: 80px; font-weight: 900; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+        .collapse-btn { color: var(--text-muted); transition: all 0.2s; cursor: pointer; padding: 4px; border-radius: 6px; }
+        .collapse-btn:hover { color: var(--text-primary); background: var(--accent-glow); }
+        .term-subjects { transition: all 0.4s ease; }
+        .add-sem-btn { border: 2px dashed var(--border); background: transparent; color: var(--text-muted); border-radius: 16px; padding: 14px; width: 100%; font-weight: 600; font-size: 13px; cursor: pointer; transition: all 0.3s; }
+        .add-sem-btn:hover { border-color: var(--accent); color: var(--accent-light); background: var(--accent-glow); }
+        .total-weight-indicator { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; }
+        .weight-ok { background: rgba(52,211,153,0.15); color: #34d399; }
+        .weight-warn { background: rgba(251,191,36,0.15); color: #fbbf24; }
+        .weight-over { background: rgba(239,68,68,0.15); color: #ef4444; }
+
+        .marks-input { width: 52px; background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text-primary); border-radius: 8px; padding: 6px 6px; font-size: 12px; font-weight: 600; text-align: center; outline: none; transition: all 0.3s; }
+        .marks-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+        .marks-slash { font-size: 13px; font-weight: 700; color: var(--text-muted); }
+        .marks-pct-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 8px; background: var(--accent-glow); color: var(--accent-light); white-space: nowrap; }
+        .marks-mode-toggle { display: flex; align-items: center; gap: 2px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+        .marks-mode-btn { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.2s; letter-spacing: 0.03em; }
+        .marks-mode-btn.active { background: var(--accent); color: #fff; }
+        .marks-mode-btn:not(.active) { background: transparent; color: var(--text-muted); }
+        .marks-mode-btn:not(.active):hover { color: var(--text-primary); }
+
+        /* Assignment subtab styles */
+        .detail-toggle-btn { 
+            font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 8px; 
+            border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-muted); 
+            cursor: pointer; transition: all 0.2s; letter-spacing: 0.03em; display: flex; align-items: center; gap: 5px;
+        }
+        .detail-toggle-btn.active { background: var(--accent-glow); color: var(--accent-light); border-color: var(--accent); }
+        .detail-toggle-btn:hover:not(.active) { color: var(--text-primary); background: var(--accent-glow); }
+        
+        .assignment-section { 
+            margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border); 
+        }
+        .assignment-row { 
+            background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; 
+            padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; 
+        }
+        .assignment-row input[type="text"] { flex: 1; min-width: 80px; }
+        .assignment-weight-input { width: 48px !important; }
+        .subject-calc-preview { 
+            font-size: 12px; padding: 5px 12px; border-radius: 8px; background: var(--accent-glow); 
+            color: var(--accent-light); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .add-assign-btn { 
+            font-size: 11px; font-weight: 600; padding: 8px 12px; border-radius: 10px; 
+            border: 1px dashed var(--border); background: transparent; color: var(--text-muted); 
+            cursor: pointer; transition: all 0.2s; width: 100%; text-align: left;
+        }
+        .add-assign-btn:hover { border-color: var(--accent); color: var(--accent-light); background: var(--accent-glow); }
+
+        .legal-overlay { position: fixed; inset: 0; z-index: 8000; background: var(--bg-primary); overflow-y: auto; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.4s ease, visibility 0.4s; }
+        .legal-overlay.open { opacity: 1; visibility: visible; pointer-events: all; }
+        .legal-section { border-left: 3px solid var(--accent); padding-left: 20px; margin-bottom: 32px; }
+        .legal-section h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--text-primary); letter-spacing: -0.01em; }
+        .legal-section p, .legal-section li { font-size: 13.5px; line-height: 1.75; color: var(--text-secondary); }
+        .legal-section ul { list-style: none; padding: 0; }
+        .legal-section ul li::before { content: "—"; margin-right: 8px; color: var(--accent); font-weight: 700; }
+        .legal-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-glow); border: 1px solid var(--accent); color: var(--accent-light); font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px; letter-spacing: 0.05em; text-transform: uppercase; }
+        .legal-link { color: var(--accent-light); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; transition: opacity 0.2s; }
+        .legal-link:hover { opacity: 0.75; }
+        .copyright-shield { width: 56px; height: 56px; background: linear-gradient(135deg, var(--accent), var(--accent-light)); border-radius: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 32px var(--accent-glow); }
+    </style>
+</head>
+<body class="theme-dark-glow min-h-screen">
+
+    <div class="cursor-glow" id="cursorGlow"></div>
+    
+    <!-- Splash Screen -->
+    <div class="splash-screen" id="splashScreen">
+        <div class="logo-icon">
+            <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+            </svg>
+        </div>
+        <h1 class="text-5xl font-bold mb-6 tracking-tight">LodGPA</h1>
+        <div class="text-7xl font-bold gpa-display mb-4" id="splashCounter" style="color:var(--accent-light)">15.0</div>
+        <p class="text-xl mb-8" style="color:var(--text-secondary)">Your GPA. Calculated instantly.</p>
+        <div class="w-64 h-1.5 rounded-full overflow-hidden" style="background:var(--text-muted)">
+            <div class="h-full rounded-full" style="background:var(--accent);animation:loadBar 2.5s ease-in-out forwards"></div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="max-w-5xl mx-auto px-4 py-6 md:py-10 opacity-0" id="mainApp">
+
+        <!-- Header -->
+        <header class="flex flex-col sm:flex-row justify-between items-center mb-10 gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:linear-gradient(135deg,var(--accent),var(--accent-light))">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/></svg>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">LodGPA</h1>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 justify-center">
+                <div class="flex items-center gap-1.5 p-1.5 rounded-xl" style="background:var(--bg-secondary);border:1px solid var(--border)">
+                    <button onclick="setTheme('dark-glow')" class="theme-btn active px-3 py-1.5 rounded-lg text-xs font-semibold" data-theme="dark-glow">Dark Glow</button>
+                    <button onclick="setTheme('clean-white')" class="theme-btn px-3 py-1.5 rounded-lg text-xs font-semibold" data-theme="clean-white">Clean White</button>
+                    <button onclick="setTheme('soft-pastel')" class="theme-btn px-3 py-1.5 rounded-lg text-xs font-semibold" data-theme="soft-pastel">Soft Pastel</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Mode Switcher -->
+        <div class="flex justify-center mb-8">
+            <div class="flex items-center gap-1 p-1.5 rounded-2xl" style="background:var(--bg-secondary);border:1px solid var(--border)">
+                <button class="mode-tab active" id="modeSeamless" onclick="setMode('seamless')">
+                    ⚡ Seamless
+                </button>
+                <button class="mode-tab" id="modeAdvanced" onclick="setMode('advanced')">
+                    🎓 Advanced
+                </button>
+            </div>
+        </div>
+
+        <!-- ============ SEAMLESS MODE ============ -->
+        <div id="seamlessMode">
+            <!-- GPA Hero Card -->
+            <div class="card text-center mb-8 relative" id="gpaHeroCard">
+                <div class="absolute top-5 right-5 text-xs font-medium uppercase tracking-wider" style="color:var(--text-muted)">15-pt scale</div>
+                <div class="mb-6">
+                    <div class="text-8xl md:text-9xl font-bold gpa-display mb-2 animate-count" id="gpaValue" style="color:var(--text-muted)">0.00</div>
+                    <div class="text-3xl font-semibold mb-1 grade-default" id="letterGrade">-</div>
+                    <div class="text-sm font-medium" style="color:var(--text-muted)" id="percentageRange">0–0%</div>
+                </div>
+                <div class="relative h-2 progress-track rounded-full mb-2 overflow-hidden">
+                    <div class="absolute inset-y-0 left-0 progress-fill rounded-full" id="progressBar" style="width:0%"></div>
+                </div>
+                <div class="flex justify-between text-xs font-medium mb-8" style="color:var(--text-muted)">
+                    <span>0</span><span id="progressText">0% of maximum</span><span>15</span>
+                </div>
+                <div class="grid grid-cols-3 gap-6 max-w-sm mx-auto">
+                    <div class="text-center"><div class="text-xs font-semibold uppercase tracking-wider mb-2 stat-label">Subjects</div><div class="text-2xl font-bold stat-value" id="subjectCount">0</div></div>
+                    <div class="text-center"><div class="text-xs font-semibold uppercase tracking-wider mb-2 stat-label">Best</div><div class="text-2xl font-bold grade-default" id="bestGrade">-</div></div>
+                    <div class="text-center"><div class="text-xs font-semibold uppercase tracking-wider mb-2 stat-label">Lowest</div><div class="text-2xl font-bold grade-default" id="lowestGrade">-</div></div>
+                </div>
+            </div>
+
+            <!-- Calculator -->
+            <div class="card mb-8">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold tracking-tight mb-1">GPA Calculator</h2>
+                        <p class="text-sm" style="color:var(--text-secondary)">15-point grading scale • Add subjects below • GPA updates instantly</p>
+                    </div>
+                    <button onclick="addSubject()" class="btn-outline px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        Add Subject
+                    </button>
+                </div>
+                <div id="subjectsList" class="space-y-3"></div>
+            </div>
+
+            <!-- Chart + Export -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="card"><h3 class="text-lg font-bold mb-4 tracking-tight">Grade Distribution</h3><div class="h-56"><canvas id="gradeChart"></canvas></div></div>
+                <div class="card flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-lg font-bold mb-2 tracking-tight flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 15.5A3.5 3.5 0 0 1 8.5 12 3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5 3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97 0-.33-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.63c-.04.34-.07.67-.07 1 0 .33.03.66.07.97l-2.11 1.63c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.58 1.69-.98l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.63Z"/></svg>
+                            Export result
+                        </h3>
+                        <p class="text-sm mb-6" style="color:var(--text-secondary)">Capture your GPA card as a high-res PNG.</p>
+                    </div>
+                    <div>
+                        <button onclick="exportToPNG()" class="btn-export w-full py-4 rounded-2xl text-sm font-bold flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            Export as PNG
+                        </button>
+                        <p class="text-xs mt-4" style="color:var(--text-muted)">* Rounded to nearest .00 · .14 · .29 · .43 · .57 · .71 · .86</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ ADVANCED MODE ============ -->
+        <div id="advancedMode" style="display:none">
+            <!-- Advanced GPA Hero -->
+            <div class="card text-center mb-8 relative" id="advGpaHeroCard">
+                <div class="absolute top-5 right-5 text-xs font-medium uppercase tracking-wider" style="color:var(--text-muted)">Weighted · 15-pt scale</div>
+                <div class="mb-4">
+                    <div class="overall-adv-gpa font-bold gpa-display mb-2 animate-count" id="advGpaValue" style="color:var(--text-muted)">0.00</div>
+                    <div class="text-3xl font-semibold mb-1 grade-default" id="advLetterGrade">-</div>
+                    <div class="text-sm font-medium" style="color:var(--text-muted)" id="advPercentageRange">–</div>
+                </div>
+                <div class="relative h-2 progress-track rounded-full mb-2 overflow-hidden">
+                    <div class="absolute inset-y-0 left-0 progress-fill rounded-full" id="advProgressBar" style="width:0%"></div>
+                </div>
+                <div class="flex justify-between text-xs font-medium mb-6" style="color:var(--text-muted)">
+                    <span>0</span><span id="advProgressText">0% of maximum</span><span>15</span>
+                </div>
+                <div class="grid grid-cols-4 gap-4 max-w-lg mx-auto">
+                    <div class="text-center"><div class="text-xs font-semibold uppercase tracking-wider mb-2 stat-label">Semesters</div><div class="text-2xl font-bold stat-value" id="advSemCount">0</div></div>
+                    <div class="text-center"><div class="text-xs font-semibold uppercase tracking-wider mb-2 stat-label">Subjects</div><div class="text-2xl font-bold stat-value" id="advSubCount">0</div></div>
+                    <div class="text-center"><div class="text-xs font-semibold uppercase tracking-wider mb-2 stat-label">Best</div><div class="text-2xl font-bold grade-default" id="advBestGrade">-</div></div>
+                    <div class="text-center"><div class="text-xs font-semibold uppercase tracking-wider mb-2 stat-label">Lowest</div><div class="text-2xl font-bold grade-default" id="advLowestGrade">-</div></div>
+                </div>
+            </div>
+
+            <!-- Advanced info banner -->
+            <div class="mb-4 px-4 py-3 rounded-2xl flex items-start gap-3" style="background:var(--accent-glow);border:1px solid var(--accent);color:var(--accent-light)">
+                <svg class="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div class="text-sm font-medium space-y-1">
+                    <p><strong>Subject weights</strong> determine how much each subject contributes within a term (ideally sum to 100%).</p>
+                    <p><strong>Each term contributes 50%</strong> to the semester GPA. The semester GPA is the average of Term 1 and Term 2 GPAs.</p>
+                </div>
+            </div>
+
+            <!-- Semesters Container -->
+            <div id="semestersList"></div>
+
+            <button class="add-sem-btn mb-8" onclick="addSemester()">
+                + Add Semester
+            </button>
+
+            <!-- Advanced Chart + Export -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="card"><h3 class="text-lg font-bold mb-4 tracking-tight">Grade Distribution</h3><div class="h-56"><canvas id="advGradeChart"></canvas></div></div>
+                <div class="card flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-lg font-bold mb-2 tracking-tight flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 15.5A3.5 3.5 0 0 1 8.5 12 3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5 3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97 0-.33-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.63c-.04.34-.07.67-.07 1 0 .33.03.66.07.97l-2.11 1.63c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.58 1.69-.98l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.63Z"/></svg>
+                            Export result
+                        </h3>
+                        <p class="text-sm mb-6" style="color:var(--text-secondary)">Capture your advanced GPA card as a high-res PNG.</p>
+                    </div>
+                    <div>
+                        <button onclick="exportAdvPNG()" class="btn-export w-full py-4 rounded-2xl text-sm font-bold flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            Export as PNG
+                        </button>
+                        <p class="text-xs mt-4" style="color:var(--text-muted)">* Weighted GPA across all semesters and terms</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reference Table (shared) -->
+        <div class="card mb-8 overflow-x-auto">
+            <h3 class="text-lg font-bold mb-4 tracking-tight">Grade Reference Table</h3>
+            <table class="w-full text-left text-sm">
+                <thead>
+                    <tr class="ref-border border-b">
+                        <th class="pb-4 font-semibold uppercase tracking-wider text-xs" style="color:var(--text-muted)">Letter Grade</th>
+                        <th class="pb-4 font-semibold uppercase tracking-wider text-xs" style="color:var(--text-muted)">GPA Points</th>
+                        <th class="pb-4 font-semibold uppercase tracking-wider text-xs" style="color:var(--text-muted)">Percentage</th>
+                        <th class="pb-4 font-semibold uppercase tracking-wider text-xs" style="color:var(--text-muted)">Description</th>
+                    </tr>
+                </thead>
+                <tbody id="referenceTableBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center py-10">
+            <div class="flex items-center justify-center gap-2 mb-3">
+                <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:linear-gradient(135deg,var(--accent),var(--accent-light))">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/></svg>
+                </div>
+                <span class="font-bold text-lg">LodGPA</span>
+            </div>
+            <p class="text-sm mb-1" style="color:var(--text-secondary)">Built for GIHS's grading scale • No login required • Free forever</p>
+            <p class="text-sm font-medium mb-4" style="color:var(--text-muted)">Made by Hassan Lodhi</p>
+            <div class="flex items-center justify-center gap-4">
+                <button onclick="openLegal()" class="legal-link text-xs font-semibold flex items-center gap-1.5" style="background:none;border:none;padding:0">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    Legal & Copyright
+                </button>
+                <span style="color:var(--text-muted);font-size:10px">•</span>
+                <span class="text-xs" style="color:var(--text-muted)">© 2025 Hassan Lodhi. All rights reserved.</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ============ LEGAL OVERLAY ============ -->
+    <div class="legal-overlay" id="legalOverlay">
+        <div class="max-w-3xl mx-auto px-4 py-10">
+            <div class="flex items-center justify-between mb-10">
+                <div class="flex items-center gap-4">
+                    <div class="copyright-shield">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold tracking-tight">Legal & Copyright</h1>
+                        <p class="text-sm mt-0.5" style="color:var(--text-muted)">LodGPA — Effective from first publication</p>
+                    </div>
+                </div>
+                <button onclick="closeLegal()" class="btn-outline px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    Back to App
+                </button>
+            </div>
+
+            <div class="flex flex-wrap gap-3 mb-10">
+                <span class="legal-badge">© All Rights Reserved</span>
+                <span class="legal-badge">🔒 No Reproduction</span>
+                <span class="legal-badge">⚠️ No Redistribution</span>
+            </div>
+
+            <div class="card mb-6">
+                <div class="legal-section">
+                    <h3>Copyright Notice</h3>
+                    <p>LodGPA — including its name, logo, visual design, user interface, source code, calculation logic, layout, colour schemes, and all associated content — is the exclusive intellectual property of <strong>Hassan Lodhi</strong>.</p>
+                    <p class="mt-3">All rights are reserved. This work is protected under applicable copyright law. Unauthorised use of any kind is strictly prohibited.</p>
+                    <p class="mt-3" style="color:var(--accent-light);font-weight:600">© 2025 Hassan Lodhi. All rights reserved.</p>
+                </div>
+
+                <div class="legal-section">
+                    <h3>What You May Not Do</h3>
+                    <p class="mb-3">Without the express written permission of Hassan Lodhi, you are strictly prohibited from:</p>
+                    <ul>
+                        <li>Copying, reproducing, or duplicating any part of LodGPA in any medium or format</li>
+                        <li>Modifying, adapting, translating, or creating derivative works based on LodGPA</li>
+                        <li>Distributing, publishing, transmitting, or making available LodGPA to any third party</li>
+                        <li>Selling, licensing, sublicensing, or commercially exploiting any part of LodGPA</li>
+                        <li>Removing, obscuring, or altering any copyright, trademark, or attribution notices</li>
+                        <li>Reverse engineering, decompiling, or extracting the source code for redistribution</li>
+                        <li>Presenting LodGPA or any derivative as your own original work</li>
+                        <li>Using the LodGPA name, branding, or visual identity in any other project or product</li>
+                    </ul>
+                </div>
+
+                <div class="legal-section">
+                    <h3>Permitted Personal Use</h3>
+                    <p>You may access and use LodGPA solely for your own personal, non-commercial, educational purposes — specifically to calculate your GPA using the provided tools. This permission does not extend to redistribution, reproduction, or any commercial use of any kind.</p>
+                </div>
+            </div>
+
+            <div class="card mb-6">
+                <div class="legal-section">
+                    <h3>Intellectual Property</h3>
+                    <p>The following elements of LodGPA are protected intellectual property owned solely by Hassan Lodhi:</p>
+                    <ul style="margin-top:10px">
+                        <li>The "LodGPA" name and brand identity</li>
+                        <li>All visual design, UI layouts, colour themes, and animations</li>
+                        <li>The weighted and unweighted GPA calculation logic and implementation</li>
+                        <li>The semester/term structure and advanced mode design</li>
+                        <li>All written content, labels, and descriptive text within the application</li>
+                        <li>The overall look, feel, and user experience of the application</li>
+                    </ul>
+                </div>
+
+                <div class="legal-section">
+                    <h3>No Implied Licence</h3>
+                    <p>Nothing on this page or within the LodGPA application constitutes or should be interpreted as granting any licence, right, or permission to use any intellectual property of Hassan Lodhi, whether by estoppel, implication, or otherwise, except as expressly stated herein.</p>
+                </div>
+            </div>
+
+            <div class="card mb-6">
+                <div class="legal-section">
+                    <h3>Enforcement</h3>
+                    <p>Hassan Lodhi reserves the right to take all available legal action against any individual or entity that violates these terms, including but not limited to seeking injunctive relief, damages, and recovery of legal costs. Violations will be treated seriously.</p>
+                </div>
+
+                <div class="legal-section">
+                    <h3>Disclaimer of Warranties</h3>
+                    <p>LodGPA is provided "as is" for personal use. While every effort has been made to ensure accuracy, Hassan Lodhi makes no warranties — express or implied — regarding the accuracy, reliability, or fitness for a particular purpose of any GPA calculations produced by this tool. Always verify results with your institution.</p>
+                </div>
+
+                <div class="legal-section" style="margin-bottom:0">
+                    <h3>Contact</h3>
+                    <p>For permissions, licensing enquiries, or to report any misuse, please contact Hassan Lodhi directly. Requests for use beyond what is expressly permitted here must be made in writing and will be considered on a case-by-case basis.</p>
+                </div>
+            </div>
+
+            <div class="text-center py-8">
+                <p class="text-xs mb-2" style="color:var(--text-muted)">This legal notice applies to all versions of LodGPA, past and present.</p>
+                <p class="text-xs font-bold" style="color:var(--accent-light)">© 2025 Hassan Lodhi — LodGPA. All Rights Reserved.</p>
+                <button onclick="closeLegal()" class="mt-6 btn-outline px-6 py-2.5 rounded-xl text-sm font-semibold">← Return to LodGPA</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const gradeScale = {
+        'A+': { points:15, range:'95–100%', colorVar:'--grade-a' },
+        'A':  { points:14, range:'90–94%',  colorVar:'--grade-a' },
+        'A-': { points:13, range:'85–89%',  colorVar:'--grade-a' },
+        'B+': { points:12, range:'80–84%',  colorVar:'--grade-b' },
+        'B':  { points:11, range:'75–79%',  colorVar:'--grade-b' },
+        'B-': { points:10, range:'70–74%',  colorVar:'--grade-b' },
+        'C+': { points:9,  range:'65–69%',  colorVar:'--grade-c' },
+        'C':  { points:8,  range:'60–64%',  colorVar:'--grade-c' },
+        'C-': { points:7,  range:'55–59%',  colorVar:'--grade-c' },
+        'D+': { points:6,  range:'50–54%',  colorVar:'--grade-d' },
+        'D':  { points:5,  range:'45–49%',  colorVar:'--grade-d' },
+        'D-': { points:4,  range:'40–44%',  colorVar:'--grade-d' },
+        'F':  { points:0,  range:'0–39%',   colorVar:'--grade-f' }
+    };
+    const gradeOrder = ['A+','A','A-','B+','B','B-','C+','C','C-','D+','D','D-','F'];
+    const descriptions = {
+        'A+':'Exceptional','A':'Excellent','A-':'Excellent',
+        'B+':'Very Good','B':'Very Good','B-':'Good',
+        'C+':'Satisfactory','C':'Satisfactory','C-':'Below Average',
+        'D+':'Poor','D':'Poor','D-':'Very Poor','F':'Fail'
+    };
+
+    // ---- State ----
+    let subjects = [];
+    let semesters = [];
+    let currentTheme = 'dark-glow';
+    let currentMode = 'seamless';
+    let chart = null;
+    let advChart = null;
+    let semesterIdCounter = 1;
+    let subjectIdCounter = 1;
+    let assignmentIdCounter = 1;
+
+    // ---- Cursor ----
+    const cursor = { x:0, y:0 };
+    const cursorGlow = document.getElementById('cursorGlow');
+    function initCursor() {
+        document.addEventListener('mousemove', e => { cursor.x=e.clientX; cursor.y=e.clientY; });
+        document.addEventListener('mousedown', () => cursorGlow.classList.add('hover'));
+        document.addEventListener('mouseup', () => cursorGlow.classList.remove('hover'));
+        animateCursor();
+    }
+    function animateCursor() {
+        cursorGlow.style.left = cursor.x + 'px';
+        cursorGlow.style.top = cursor.y + 'px';
+        requestAnimationFrame(animateCursor);
+    }
+
+    // ---- Theme ----
+    function setTheme(t) {
+        currentTheme = t;
+        document.body.className = `theme-${t} min-h-screen`;
+        document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === t));
+        if (chart) setTimeout(() => updateChart(), 100);
+        if (advChart) setTimeout(() => updateAdvChart(), 100);
+    }
+
+    // ---- Mode ----
+    function setMode(mode) {
+        currentMode = mode;
+        document.getElementById('seamlessMode').style.display = mode === 'seamless' ? '' : 'none';
+        document.getElementById('advancedMode').style.display = mode === 'advanced' ? '' : 'none';
+        document.getElementById('modeSeamless').classList.toggle('active', mode === 'seamless');
+        document.getElementById('modeAdvanced').classList.toggle('active', mode === 'advanced');
+        if (mode === 'advanced' && semesters.length === 0) {
+            addSemester();
+        }
+        if (mode === 'advanced') setTimeout(() => updateAdvChart(), 100);
+    }
+
+    // ---- Splash ----
+    function initSplash() {
+        const counter = document.getElementById('splashCounter');
+        const duration = 2200, target = 15.0, startTime = Date.now();
+        function animate() {
+            const p = Math.min((Date.now()-startTime)/duration, 1);
+            counter.textContent = (target*(1-Math.pow(1-p,3))).toFixed(1);
+            if (p < 1) { requestAnimationFrame(animate); }
+            else {
+                setTimeout(() => {
+                    document.getElementById('splashScreen').classList.add('hidden');
+                    const app = document.getElementById('mainApp');
+                    app.classList.remove('opacity-0');
+                    app.classList.add('fade-in');
+                    addSubject(); addSubject(); addSubject();
+                }, 400);
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+
+    // ---- SEAMLESS SUBJECTS ----
+    function addSubject() {
+        if (subjects.length >= 16) { alert('Maximum 16 subjects allowed'); return; }
+        subjects.push({ id: subjectIdCounter++, name: `Subject ${subjects.length+1}`, grade: '' });
+        renderSubjects(); calculateGPA();
+    }
+    function removeSubject(id) {
+        subjects = subjects.filter(s => s.id !== id);
+        renderSubjects(); calculateGPA();
+    }
+    function updateSubject(id, field, value) {
+        const s = subjects.find(s => s.id === id);
+        if (s) { s[field] = value; calculateGPA(); }
+    }
+    function renderSubjects() {
+        const container = document.getElementById('subjectsList');
+        container.innerHTML = '';
+        subjects.forEach((subject, i) => {
+            const row = document.createElement('div');
+            row.className = 'subject-row flex items-center gap-3 fade-in';
+            row.style.animationDelay = `${i*40}ms`;
+            row.innerHTML = `
+                <span class="text-sm font-semibold w-6 text-center" style="color:var(--text-muted)">${i+1}</span>
+                <input type="text" value="${subject.name}" onchange="updateSubject(${subject.id},'name',this.value)" placeholder="Subject Name (Optional)" class="name-input flex-1 text-sm font-medium"/>
+                <div class="flex items-center gap-2 shrink-0">
+                    <select onchange="updateSubject(${subject.id},'grade',this.value)" class="grade-input px-4 py-2.5 rounded-lg text-sm font-semibold outline-none cursor-pointer">
+                        <option value="">Select Grade</option>
+                        ${gradeOrder.map(g=>`<option value="${g}" ${subject.grade===g?'selected':''}>${g}</option>`).join('')}
+                    </select>
+                    <button onclick="removeSubject(${subject.id})" class="delete-btn p-2 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                </div>`;
+            container.appendChild(row);
+        });
+        document.getElementById('subjectCount').textContent = subjects.length;
+    }
+
+    // ---- SEAMLESS GPA CALC ----
+    function roundToNearest14th(v) {
+        const incs = [0,0.14,0.29,0.43,0.57,0.71,0.86];
+        const rem = v%1, whole = Math.floor(v);
+        let closest=incs[0], min=Math.abs(rem-closest);
+        incs.forEach(inc => { const d=Math.abs(rem-inc); if(d<min){min=d;closest=inc;} });
+        return (whole+closest).toFixed(2);
+    }
+    function getLetterGrade(gpa) {
+        if(gpa>=14.5)return'A+';if(gpa>=13.5)return'A';if(gpa>=12.5)return'A-';
+        if(gpa>=11.5)return'B+';if(gpa>=10.5)return'B';if(gpa>=9.5)return'B-';
+        if(gpa>=8.5)return'C+';if(gpa>=7.5)return'C';if(gpa>=6.5)return'C-';
+        if(gpa>=5.5)return'D+';if(gpa>=4.5)return'D';if(gpa>=3.5)return'D-';
+        return'F';
+    }
+    function getGradeColorClass(g) {
+        if(!g)return'grade-default';
+        return`grade-${g.replace('+','plus').replace('-','minus').toLowerCase()}`;
+    }
+    function calculateGPA() {
+        const graded = subjects.filter(s=>s.grade);
+        const gEl=document.getElementById('gpaValue'), lEl=document.getElementById('letterGrade'),
+              pEl=document.getElementById('percentageRange'), bar=document.getElementById('progressBar'),
+              pt=document.getElementById('progressText'), bEl=document.getElementById('bestGrade'),
+              lGEl=document.getElementById('lowestGrade');
+        if(!graded.length) {
+            gEl.textContent='0.00'; gEl.style.color='var(--text-muted)';
+            lEl.textContent='-'; lEl.className='text-3xl font-semibold mb-1 grade-default';
+            pEl.textContent='0–0%'; bar.style.width='0%'; pt.textContent='0% of maximum';
+            bEl.textContent='-'; bEl.className='text-2xl font-bold grade-default';
+            lGEl.textContent='-'; lGEl.className='text-2xl font-bold grade-default';
+            return;
+        }
+        const total = graded.reduce((s,sub)=>s+gradeScale[sub.grade].points,0);
+        const gpa = total/graded.length, rounded = roundToNearest14th(gpa), letter = getLetterGrade(parseFloat(rounded));
+        gEl.classList.remove('animate-count'); void gEl.offsetWidth; gEl.classList.add('animate-count');
+        gEl.textContent=rounded; gEl.style.color=`var(${gradeScale[letter].colorVar})`;
+        lEl.textContent=letter; lEl.className=`text-3xl font-semibold mb-1 ${getGradeColorClass(letter)}`;
+        pEl.textContent=gradeScale[letter].range;
+        const pct=(parseFloat(rounded)/15)*100;
+        bar.style.width=pct+'%'; pt.textContent=pct.toFixed(1)+'% of maximum';
+        const grades=graded.map(s=>s.grade);
+        const best=gradeOrder.find(g=>grades.includes(g))||grades[0];
+        const lowest=[...gradeOrder].reverse().find(g=>grades.includes(g))||grades[0];
+        bEl.textContent=best; bEl.className=`text-2xl font-bold ${getGradeColorClass(best)}`;
+        lGEl.textContent=lowest; lGEl.className=`text-2xl font-bold ${getGradeColorClass(lowest)}`;
+        updateChart();
+    }
+
+    // ---- SEAMLESS CHART ----
+    function initChart() {
+        const ctx = document.getElementById('gradeChart').getContext('2d');
+        const style = getComputedStyle(document.body);
+        chart = new Chart(ctx, {
+            type:'bar',
+            data:{ labels:[], datasets:[{ label:'Subjects', data:[], backgroundColor:[], borderRadius:14, borderSkipped:false, barPercentage:0.7, categoryPercentage:0.6 }] },
+            options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+                scales:{ y:{beginAtZero:true,ticks:{stepSize:1,color:style.getPropertyValue('--text-muted').trim(),font:{size:11}},grid:{color:style.getPropertyValue('--border').trim(),drawBorder:false}},
+                x:{grid:{display:false},ticks:{color:style.getPropertyValue('--text-muted').trim(),font:{size:11,weight:'600'}}} },
+                animation:{duration:600,easing:'easeOutQuart'} }
+        });
+    }
+    function updateChart() {
+        if(!chart)return;
+        const dist={}; gradeOrder.forEach(g=>dist[g]=0);
+        subjects.forEach(s=>{ if(s.grade)dist[s.grade]++; });
+        const labels=gradeOrder.filter(g=>dist[g]>0);
+        const style=getComputedStyle(document.body), textColor=style.getPropertyValue('--text-muted').trim(), borderColor=style.getPropertyValue('--border').trim();
+        chart.data.labels=labels;
+        chart.data.datasets[0].data=labels.map(g=>dist[g]);
+        chart.data.datasets[0].backgroundColor=labels.map(g=>style.getPropertyValue(gradeScale[g].colorVar).trim());
+        chart.options.scales.y.ticks.color=textColor; chart.options.scales.y.grid.color=borderColor;
+        chart.options.scales.x.ticks.color=textColor; chart.update();
+    }
+
+    // ---- ADVANCED MODE ----
+    function addSemester() {
+        const semId = semesterIdCounter++;
+        semesters.push({
+            id: semId,
+            name: `Semester ${semesters.length+1}`,
+            collapsed: false,
+            terms: [
+                { id: `${semId}-t1`, name:'Term 1', subjects:[], collapsed: false },
+                { id: `${semId}-t2`, name:'Term 2', subjects:[], collapsed: false }
+            ]
+        });
+        renderSemesters();
+        calculateAdvGPA();
+    }
+    function removeSemester(semId) {
+        semesters = semesters.filter(s=>s.id!==semId);
+        renderSemesters(); calculateAdvGPA();
+    }
+    function toggleSemesterCollapse(semId) {
+        const sem = semesters.find(s=>s.id===semId);
+        if(sem) { sem.collapsed=!sem.collapsed; renderSemesters(); }
+    }
+    function toggleTermCollapse(semId, termId) {
+        const sem = semesters.find(s=>s.id===semId);
+        if(!sem)return;
+        const term = sem.terms.find(t=>t.id===termId);
+        if(term) { term.collapsed=!term.collapsed; renderSemesters(); }
+    }
+    function addAdvSubject(semId, termId) {
+        const sem = semesters.find(s=>s.id===semId);
+        if(!sem)return;
+        const term = sem.terms.find(t=>t.id===termId);
+        if(!term)return;
+        if(term.subjects.length>=16){alert('Max 16 subjects per term');return;}
+        term.subjects.push({ 
+            id:subjectIdCounter++, 
+            name:`Subject ${term.subjects.length+1}`, 
+            grade:'', 
+            weight:'', 
+            marksMode:'grade', 
+            scored:'', 
+            outOf:'',
+            useAssignments: false,
+            assignments: []
+        });
+        renderSemesters(); calculateAdvGPA();
+    }
+    function removeAdvSubject(semId, termId, subId) {
+        const sem = semesters.find(s=>s.id===semId);
+        if(!sem)return;
+        const term = sem.terms.find(t=>t.id===termId);
+        if(!term)return;
+        term.subjects = term.subjects.filter(s=>s.id!==subId);
+        renderSemesters(); calculateAdvGPA();
+    }
+    function updateAdvSubject(semId, termId, subId, field, value) {
+        const sem = semesters.find(s=>s.id===semId);
+        if(!sem)return;
+        const term = sem.terms.find(t=>t.id===termId);
+        if(!term)return;
+        const sub = term.subjects.find(s=>s.id===subId);
+        if(!sub)return;
+        sub[field] = value;
+        // If marks mode or assignments mode, auto-derive grade
+        if(sub.marksMode === 'marks' && !sub.useAssignments) {
+            sub.grade = marksToGrade(sub.scored, sub.outOf);
+        } else if(sub.useAssignments) {
+            const { pct, grade } = calculateSubjectFromAssignments(sub);
+            sub.grade = grade;
+        }
+        calculateAdvGPA(); updateWeightIndicator(semId, termId);
+    }
+    function updateSemesterName(semId, val) {
+        const sem = semesters.find(s=>s.id===semId);
+        if(sem) sem.name = val;
+    }
+
+    function marksToGrade(scored, outOf) {
+        const s = parseFloat(scored), o = parseFloat(outOf);
+        if(isNaN(s)||isNaN(o)||o<=0||s<0||s>o) return '';
+        const pct = (s/o)*100;
+        if(pct>=95)return'A+'; if(pct>=90)return'A';  if(pct>=85)return'A-';
+        if(pct>=80)return'B+'; if(pct>=75)return'B';  if(pct>=70)return'B-';
+        if(pct>=65)return'C+'; if(pct>=60)return'C';  if(pct>=55)return'C-';
+        if(pct>=50)return'D+'; if(pct>=45)return'D';  if(pct>=40)return'D-';
+        return 'F';
+    }
+
+    function marksToPercent(scored, outOf) {
+        const s = parseFloat(scored), o = parseFloat(outOf);
+        if(isNaN(s)||isNaN(o)||o<=0||s<0||s>o) return null;
+        return ((s/o)*100).toFixed(1);
+    }
+
+    function toggleMarksMode(semId, termId, subId, mode) {
+        const sem = semesters.find(s=>s.id===semId);
+        if(!sem)return;
+        const term = sem.terms.find(t=>t.id===termId);
+        if(!term)return;
+        const sub = term.subjects.find(s=>s.id===subId);
+        if(!sub)return;
+        sub.marksMode = mode;
+        if(mode==='grade') { sub.scored=''; sub.outOf=''; }
+        else { sub.grade=''; }
+        renderSemesters(); calculateAdvGPA();
+    }
+
+    function toggleAssignmentsMode(semId, termId, subId) {
+        const sem = semesters.find(s=>s.id===semId);
+        if(!sem)return;
+        const term = sem.terms.find(t=>t.id===termId);
+        if(!term)return;
+        const sub = term.subjects.find(s=>s.id===subId);
+        if(!sub)return;
+        sub.useAssignments = !sub.useAssignments;
+        if(sub.useAssignments) {
+            sub.marksMode = 'assignments';
+            if(sub.assignments.length === 0) {
+                sub.assignments = [
+                    { id: assignmentIdCounter++, name: 'Assignment 1', scored: '', outOf: '', weight: '' }
+                ];
+            }
+            // Calculate from assignments
+            const result = calculateSubjectFromAssignments(sub);
+            sub.grade = result.grade;
+        } else {
+            sub.marksMode = 'grade';
+            sub.grade = '';
+        }
+        renderSemesters(); calculateAdvGPA();
+    }
+
+    function calculateSubjectFromAssignments(sub) {
+        const gradedAssigns = sub.assignments.filter(a => {
+            const s = parseFloat(a.scored), o = parseFloat(a.outOf);
+            return !isNaN(s) && !isNaN(o) && o > 0;
+        });
+        if(gradedAssigns.length === 0) return { pct: null, grade: '' };
+        
+        let totalWeightedPct = 0, totalWeight = 0;
+        const hasWeights = gradedAssigns.some(a => parseFloat(a.weight) > 0);
+        
+        if(hasWeights) {
+            gradedAssigns.forEach(a => {
+                const pct = (parseFloat(a.scored) / parseFloat(a.outOf)) * 100;
+                const w = parseFloat(a.weight) || 1;
+                totalWeightedPct += pct * w;
+                totalWeight += w;
+            });
+        } else {
+            // Simple average
+            gradedAssigns.forEach(a => {
+                const pct = (parseFloat(a.scored) / parseFloat(a.outOf)) * 100;
+                totalWeightedPct += pct;
+                totalWeight += 1;
+            });
+        }
+        
+        const overallPct = totalWeight > 0 ? totalWeightedPct / totalWeight : 0;
+        const grade = marksToGrade(overallPct.toFixed(1), 100);
+        return { pct: overallPct.toFixed(1), grade };
+    }
+
+    function addAssignment(semId, termId, subId) {
+        const sem = semesters.find(s=>s.id===semId);
+        if(!sem)return;
+        const term = sem.terms.find(t=>t.id===termId);
+        if(!term)return;
+        const sub = term.subjects.find(s=>s.id===subId);
+        if(!sub)return;
+        if(sub.assignments.length >= 20){alert('Max 20 assignments per subject');return;}
+        sub.assignments.push({ 
+            id: assignmentIdCounter++, 
+            name: `Assignment ${sub.assignments.length + 1}`, 
+            scored: '', 
+            outOf: '', 
+            weight: '' 
+        });
+        renderSemesters(); calculateAdvGPA();
+    }
+
+    function removeAssignment(semId, termId, subId, assignId) {
+        const sem = semesters.find(s=>s.id===semId);
+        if(!sem)return;
+        const term = sem.terms.find(t=>t.id===termId);
+        if(!term)return;
+        const sub = term.subjects.find(s=>s.id===subId);
+        if(!sub)return;
+        sub.assignments = sub.assignments.filter(a => a.id !== assignId);
+        // Recalculate
+        const result = calculateSubjectFromAssignments(sub);
+        sub.grade = result.grade;
+        renderSemesters(); calculateAdvGPA();
+    }
+
+    function updateAssignment(semId, termId, subId, assignId, field, value) {
+        const sem = semesters.find(s=>s.id===semId);
+        if(!sem)return;
+        const term = sem.terms.find(t=>t.id===termId);
+        if(!term)return;
+        const sub = term.subjects.find(s=>s.id===subId);
+        if(!sub)return;
+        const assign = sub.assignments.find(a => a.id === assignId);
+        if(!assign)return;
+        assign[field] = value;
+        // Recalculate subject grade from assignments
+        const result = calculateSubjectFromAssignments(sub);
+        sub.grade = result.grade;
+        calculateAdvGPA();
+    }
+
+    function calcTermGPA(term) {
+        const graded = term.subjects.filter(s => s.grade);
+        if(!graded.length)return null;
+        const withWeight = graded.filter(s=>parseFloat(s.weight)>0);
+        if(withWeight.length > 0) {
+            let totalW=0, weightedSum=0;
+            graded.forEach(s=>{ 
+                const w=parseFloat(s.weight)||0; 
+                weightedSum+=gradeScale[s.grade].points*w; 
+                totalW+=w; 
+            });
+            return totalW>0 ? weightedSum/totalW : null;
+        } else {
+            return graded.reduce((s,sub)=>s+gradeScale[sub.grade].points,0)/graded.length;
+        }
+    }
+
+    function calcSemGPA(sem) {
+        const termGPAs = sem.terms.map(t=>calcTermGPA(t)).filter(g=>g!==null);
+        if(!termGPAs.length)return null;
+        // Each term contributes 50% to semester
+        return termGPAs.reduce((s,g)=>s+g,0)/termGPAs.length;
+    }
+
+    function updateWeightIndicator(semId, termId) {
+        const sem = semesters.find(s=>s.id===semId);
+        if(!sem)return;
+        const term = sem.terms.find(t=>t.id===termId);
+        if(!term)return;
+        const el = document.getElementById(`weight-indicator-${termId}`);
+        if(!el)return;
+        const total = term.subjects.reduce((s,sub)=>s+(parseFloat(sub.weight)||0),0);
+        el.textContent = `${total.toFixed(0)}% total weight`;
+        el.className = `total-weight-indicator ${Math.abs(total-100)<0.5?'weight-ok':total>100?'weight-over':'weight-warn'}`;
+    }
+
+    function renderSemesters() {
+        const container = document.getElementById('semestersList');
+        container.innerHTML = '';
+        semesters.forEach(sem => {
+            const semGpa = calcSemGPA(sem);
+            const semLetter = semGpa !== null ? getLetterGrade(parseFloat(roundToNearest14th(semGpa))) : null;
+            const el = document.createElement('div');
+            el.className = 'semester-block fade-in';
+            el.innerHTML = `
+                <div class="semester-header">
+                    <div class="flex items-center gap-3 flex-1">
+                        <button class="collapse-btn" onclick="toggleSemesterCollapse(${sem.id})">
+                            <svg class="w-4 h-4 transition-transform ${sem.collapsed?'rotate-[-90deg]':''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <input type="text" value="${sem.name}" onchange="updateSemesterName(${sem.id},this.value)" class="name-input font-bold text-base flex-1" style="max-width:200px"/>
+                        ${semGpa!==null?`<span class="semester-gpa-badge">${roundToNearest14th(semGpa)} ${semLetter}</span>`:''}
+                    </div>
+                    <button onclick="removeSemester(${sem.id})" class="delete-btn p-2 rounded-lg ml-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                </div>
+                ${!sem.collapsed ? `<div class="term-subjects mt-2">
+                    ${sem.terms.map(term => {
+                        const termGpa = calcTermGPA(term);
+                        const termLetter = termGpa !== null ? getLetterGrade(parseFloat(roundToNearest14th(termGpa))) : null;
+                        const totalW = term.subjects.reduce((s,sub)=>s+(parseFloat(sub.weight)||0),0);
+                        const wClass = Math.abs(totalW-100)<0.5?'weight-ok':totalW>100?'weight-over':'weight-warn';
+                        return `
+                        <div class="term-block">
+                            <div class="term-header">
+                                <div class="flex items-center gap-2 flex-1">
+                                    <button class="collapse-btn" onclick="toggleTermCollapse(${sem.id},'${term.id}')">
+                                        <svg class="w-3.5 h-3.5 transition-transform ${term.collapsed?'rotate-[-90deg]':''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                    </button>
+                                    <span class="term-label">${term.name}</span>
+                                    ${termGpa!==null?`<span class="semester-gpa-badge" style="font-size:10px;padding:2px 8px">${roundToNearest14th(termGpa)} ${termLetter}</span>`:''}
+                                    ${term.subjects.length>0?`<span id="weight-indicator-${term.id}" class="total-weight-indicator ${wClass}">${totalW.toFixed(0)}% total weight</span>`:''}
+                                </div>
+                                <button onclick="addAdvSubject(${sem.id},'${term.id}')" class="btn-outline px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>Add
+                                </button>
+                            </div>
+                            ${!term.collapsed ? `
+                            <div class="space-y-3">
+                                ${term.subjects.length===0?`<p class="text-xs text-center py-3" style="color:var(--text-muted)">No subjects yet — click Add to start</p>`:''}
+                                ${term.subjects.map((sub,idx)=>{
+                                    const isMarks = sub.marksMode==='marks';
+                                    const isAssignments = sub.useAssignments;
+                                    let derivedGrade = sub.grade;
+                                    let pct = null;
+                                    
+                                    if(isAssignments) {
+                                        const result = calculateSubjectFromAssignments(sub);
+                                        derivedGrade = result.grade;
+                                        pct = result.pct;
+                                    } else if(isMarks) {
+                                        derivedGrade = marksToGrade(sub.scored, sub.outOf);
+                                        pct = marksToPercent(sub.scored, sub.outOf);
+                                    }
+                                    
+                                    const gradeColorClass = getGradeColorClass(derivedGrade);
+                                    
+                                    return `
+                                    <div class="subject-row fade-in" style="padding:14px 16px;">
+                                        <!-- Subject Header Row -->
+                                        <div class="flex items-center gap-3 flex-wrap">
+                                            <span class="text-xs font-semibold w-6 text-center shrink-0" style="color:var(--text-muted)">${idx+1}</span>
+                                            <input type="text" value="${sub.name}" onchange="updateAdvSubject(${sem.id},'${term.id}',${sub.id},'name',this.value)" placeholder="Subject" class="name-input text-sm font-medium flex-1 min-w-0" style="min-width:80px"/>
+                                            
+                                            <!-- Subtab Toggle -->
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <button class="detail-toggle-btn ${!isAssignments?'active':''}" onclick="toggleAssignmentsMode(${sem.id},'${term.id}',${sub.id})">
+                                                    Simple
+                                                </button>
+                                                <button class="detail-toggle-btn ${isAssignments?'active':''}" onclick="toggleAssignmentsMode(${sem.id},'${term.id}',${sub.id})">
+                                                    📋 Assignments
+                                                </button>
+                                            </div>
+                                            
+                                            <!-- Simple Mode: Grade or Marks -->
+                                            ${!isAssignments ? `
+                                                <div class="flex items-center gap-2">
+                                                ${!isMarks ? `
+                                                <select onchange="updateAdvSubject(${sem.id},'${term.id}',${sub.id},'grade',this.value)" class="grade-input px-3 py-2 rounded-lg text-xs font-semibold outline-none cursor-pointer shrink-0">
+                                                    <option value="">Grade</option>
+                                                    ${gradeOrder.map(g=>`<option value="${g}" ${sub.grade===g?'selected':''}>${g}</option>`).join('')}
+                                                </select>
+                                                ` : `
+                                                <div class="flex items-center gap-1 shrink-0">
+                                                    <input type="number" min="0" value="${sub.scored}" onchange="updateAdvSubject(${sem.id},'${term.id}',${sub.id},'scored',this.value)" oninput="updateAdvSubject(${sem.id},'${term.id}',${sub.id},'scored',this.value)" placeholder="0" class="marks-input" title="Marks scored"/>
+                                                    <span class="marks-slash">/</span>
+                                                    <input type="number" min="1" value="${sub.outOf}" onchange="updateAdvSubject(${sem.id},'${term.id}',${sub.id},'outOf',this.value)" oninput="updateAdvSubject(${sem.id},'${term.id}',${sub.id},'outOf',this.value)" placeholder="100" class="marks-input" title="Total marks"/>
+                                                </div>
+                                                <div class="marks-mode-toggle shrink-0">
+                                                    <button class="marks-mode-btn" onclick="toggleMarksMode(${sem.id},'${term.id}',${sub.id},'grade')">Grade</button>
+                                                    <button class="marks-mode-btn active" onclick="toggleMarksMode(${sem.id},'${term.id}',${sub.id},'marks')">Marks</button>
+                                                </div>
+                                                `}
+                                                </div>
+                                            ` : ''}
+                                            
+                                            <!-- Assignment Mode: Show calculated result -->
+                                            ${isAssignments ? `
+                                                <div class="flex items-center gap-2 shrink-0">
+                                                    ${derivedGrade ? `<span class="subject-calc-preview shrink-0">${derivedGrade} · ${pct}%</span>` : `<span class="text-xs shrink-0" style="color:var(--text-muted)">No assignments graded</span>`}
+                                                </div>
+                                            ` : ''}
+                                            
+                                            <!-- Delete -->
+                                            <button onclick="removeAdvSubject(${sem.id},'${term.id}',${sub.id})" class="delete-btn p-1.5 rounded-lg shrink-0 ml-auto">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                            </button>
+                                        </div>
+                                        
+                                        <!-- Assignment Subtab Section -->
+                                        ${isAssignments ? `
+                                        <div class="assignment-section">
+                                            ${sub.assignments.map((assign, aIdx) => {
+                                                const assignPct = marksToPercent(assign.scored, assign.outOf);
+                                                const assignGrade = assignPct !== null ? marksToGrade(assignPct, 100) : '';
+                                                return `
+                                                <div class="assignment-row fade-in">
+                                                    <span class="text-xs font-semibold w-6 text-center shrink-0" style="color:var(--text-muted)">${aIdx+1}</span>
+                                                    <input type="text" value="${assign.name}" onchange="updateAssignment(${sem.id},'${term.id}',${sub.id},${assign.id},'name',this.value)" placeholder="Assignment name" class="name-input text-sm font-medium flex-1 min-w-0" style="min-width:100px"/>
+                                                    <div class="flex items-center gap-2 shrink-0">
+                                                        <input type="number" min="0" value="${assign.scored}" onchange="updateAssignment(${sem.id},'${term.id}',${sub.id},${assign.id},'scored',this.value)" oninput="updateAssignment(${sem.id},'${term.id}',${sub.id},${assign.id},'scored',this.value)" placeholder="0" class="marks-input" style="width:52px" title="Marks scored"/>
+                                                        <span class="marks-slash">/</span>
+                                                        <input type="number" min="1" value="${assign.outOf}" onchange="updateAssignment(${sem.id},'${term.id}',${sub.id},${assign.id},'outOf',this.value)" oninput="updateAssignment(${sem.id},'${term.id}',${sub.id},${assign.id},'outOf',this.value)" placeholder="100" class="marks-input" style="width:52px" title="Total marks"/>
+                                                    </div>
+                                                    <div class="flex items-center gap-1 shrink-0">
+                                                        <input type="number" min="0" max="100" value="${assign.weight}" onchange="updateAssignment(${sem.id},'${term.id}',${sub.id},${assign.id},'weight',this.value)" placeholder="%" class="weight-input assignment-weight-input" title="Weight (%)"/>
+                                                        <span class="text-xs font-semibold" style="color:var(--text-muted)">%</span>
+                                                    </div>
+                                                    ${assignGrade ? `<span class="text-xs font-bold shrink-0 ${getGradeColorClass(assignGrade)}">${assignGrade}</span>` : ''}
+                                                    <button onclick="removeAssignment(${sem.id},'${term.id}',${sub.id},${assign.id})" class="delete-btn p-1.5 rounded-lg shrink-0">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                                    </button>
+                                                </div>
+                                                `;
+                                            }).join('')}
+                                            <button class="add-assign-btn mt-2" onclick="addAssignment(${sem.id},'${term.id}',${sub.id})">
+                                                + Add Assignment
+                                            </button>
+                                        </div>
+                                        ` : ''}
+                                    </div>
+                                    `;
+                                }).join('')}
+                            </div>` : `<p class="text-xs mt-1" style="color:var(--text-muted)">${term.subjects.length} subject(s) hidden</p>`}
+                        </div>`;
+                    }).join('')}
+                </div>` : `<p class="text-xs mt-2" style="color:var(--text-muted)">${sem.terms.reduce((s,t)=>s+t.subjects.length,0)} subject(s) across 2 terms</p>`}
+            `;
+            container.appendChild(el);
+        });
+    }
+
+    function calculateAdvGPA() {
+        const allSubjects = semesters.flatMap(s=>s.terms.flatMap(t=>t.subjects));
+        const graded = allSubjects.filter(s=>s.grade);
+        const gEl=document.getElementById('advGpaValue'), lEl=document.getElementById('advLetterGrade'),
+              pEl=document.getElementById('advPercentageRange'), bar=document.getElementById('advProgressBar'),
+              pt=document.getElementById('advProgressText'), bEl=document.getElementById('advBestGrade'),
+              lGEl=document.getElementById('advLowestGrade');
+        document.getElementById('advSemCount').textContent = semesters.length;
+        document.getElementById('advSubCount').textContent = allSubjects.length;
+
+        if(!graded.length) {
+            gEl.textContent='0.00'; gEl.style.color='var(--text-muted)';
+            lEl.textContent='-'; lEl.className='overall-adv-gpa font-bold gpa-display mb-2 grade-default';
+            pEl.textContent='–'; bar.style.width='0%'; pt.textContent='0% of maximum';
+            bEl.textContent='-'; bEl.className='text-2xl font-bold grade-default';
+            lGEl.textContent='-'; lGEl.className='text-2xl font-bold grade-default';
+            updateAdvChart(); return;
+        }
+
+        // Compute overall weighted GPA across all terms
+        let totalWeightedPts=0, totalWeights=0, simpleSum=0, simpleCount=0;
+        semesters.forEach(sem=>{
+            sem.terms.forEach(term=>{
+                const tGraded = term.subjects.filter(s=>s.grade);
+                tGraded.forEach(s=>{
+                    const w = parseFloat(s.weight)||0;
+                    if(w>0) { totalWeightedPts+=gradeScale[s.grade].points*w; totalWeights+=w; }
+                    else { simpleSum+=gradeScale[s.grade].points; simpleCount++; }
+                });
+            });
+        });
+
+        let gpa;
+        if(totalWeights>0 && simpleCount===0) {
+            gpa = totalWeightedPts/totalWeights;
+        } else if(totalWeights===0) {
+            gpa = simpleSum/simpleCount;
+        } else {
+            // mix: treat unweighted as weight=1
+            gpa = (totalWeightedPts+simpleSum) / (totalWeights+simpleCount);
+        }
+
+        const rounded = roundToNearest14th(gpa);
+        const letter = getLetterGrade(parseFloat(rounded));
+        gEl.classList.remove('animate-count'); void gEl.offsetWidth; gEl.classList.add('animate-count');
+        gEl.textContent=rounded; gEl.style.color=`var(${gradeScale[letter].colorVar})`;
+        lEl.textContent=letter; lEl.className=`overall-adv-gpa font-bold gpa-display mb-2 ${getGradeColorClass(letter)}`;
+        pEl.textContent=gradeScale[letter].range;
+        const pct=(parseFloat(rounded)/15)*100;
+        bar.style.width=pct+'%'; pt.textContent=pct.toFixed(1)+'% of maximum';
+
+        const grades=graded.map(s=>s.grade);
+        const best=gradeOrder.find(g=>grades.includes(g))||grades[0];
+        const lowest=[...gradeOrder].reverse().find(g=>grades.includes(g))||grades[0];
+        bEl.textContent=best; bEl.className=`text-2xl font-bold ${getGradeColorClass(best)}`;
+        lGEl.textContent=lowest; lGEl.className=`text-2xl font-bold ${getGradeColorClass(lowest)}`;
+        updateAdvChart();
+        renderSemesters();
+    }
+
+    // ---- ADVANCED CHART ----
+    function initAdvChart() {
+        const ctx = document.getElementById('advGradeChart').getContext('2d');
+        const style = getComputedStyle(document.body);
+        advChart = new Chart(ctx, {
+            type:'bar',
+            data:{ labels:[], datasets:[{ label:'Subjects', data:[], backgroundColor:[], borderRadius:14, borderSkipped:false, barPercentage:0.7, categoryPercentage:0.6 }] },
+            options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+                scales:{ y:{beginAtZero:true,ticks:{stepSize:1,color:style.getPropertyValue('--text-muted').trim(),font:{size:11}},grid:{color:style.getPropertyValue('--border').trim(),drawBorder:false}},
+                x:{grid:{display:false},ticks:{color:style.getPropertyValue('--text-muted').trim(),font:{size:11,weight:'600'}}} },
+                animation:{duration:600,easing:'easeOutQuart'} }
+        });
+    }
+    function updateAdvChart() {
+        if(!advChart)return;
+        const dist={}; gradeOrder.forEach(g=>dist[g]=0);
+        semesters.forEach(sem=>sem.terms.forEach(term=>term.subjects.forEach(s=>{ if(s.grade)dist[s.grade]++; })));
+        const labels=gradeOrder.filter(g=>dist[g]>0);
+        const style=getComputedStyle(document.body), textColor=style.getPropertyValue('--text-muted').trim(), borderColor=style.getPropertyValue('--border').trim();
+        advChart.data.labels=labels;
+        advChart.data.datasets[0].data=labels.map(g=>dist[g]);
+        advChart.data.datasets[0].backgroundColor=labels.map(g=>style.getPropertyValue(gradeScale[g].colorVar).trim());
+        advChart.options.scales.y.ticks.color=textColor; advChart.options.scales.y.grid.color=borderColor;
+        advChart.options.scales.x.ticks.color=textColor; advChart.update();
+    }
+
+    // ---- EXPORT ----
+    function exportToPNG() {
+        const el = document.getElementById('gpaHeroCard');
+        html2canvas(el, { backgroundColor:getComputedStyle(document.body).getPropertyValue('--bg-primary').trim(), scale:2, useCORS:true })
+            .then(canvas => { const a=document.createElement('a'); a.download='LodGPA-Result.png'; a.href=canvas.toDataURL(); a.click(); });
+    }
+    function exportAdvPNG() {
+        const el = document.getElementById('advGpaHeroCard');
+        html2canvas(el, { backgroundColor:getComputedStyle(document.body).getPropertyValue('--bg-primary').trim(), scale:2, useCORS:true })
+            .then(canvas => { const a=document.createElement('a'); a.download='LodGPA-Advanced-Result.png'; a.href=canvas.toDataURL(); a.click(); });
+    }
+
+    // ---- REFERENCE TABLE ----
+    function initReferenceTable() {
+        const tbody = document.getElementById('referenceTableBody');
+        gradeOrder.forEach(grade => {
+            const info = gradeScale[grade];
+            tbody.innerHTML += `
+                <tr class="ref-row ref-border border-b transition-colors">
+                    <td class="py-4 font-semibold ${getGradeColorClass(grade)}">${grade}</td>
+                    <td class="py-4 font-bold">${info.points}</td>
+                    <td class="py-4" style="color:var(--text-secondary)">${info.range}</td>
+                    <td class="py-4" style="color:var(--text-muted)">${descriptions[grade]}</td>
+                </tr>`;
+        });
+    }
+
+    // ---- LEGAL PAGE ----
+    function openLegal() {
+        const overlay = document.getElementById('legalOverlay');
+        overlay.classList.add('open');
+        overlay.scrollTop = 0;
+        document.body.style.overflow = 'hidden';
+    }
+    function closeLegal() {
+        document.getElementById('legalOverlay').classList.remove('open');
+        document.body.style.overflow = '';
+    }
+    document.addEventListener('keydown', e => { if(e.key==='Escape') closeLegal(); });
+
+    window.addEventListener('DOMContentLoaded', () => {
+        initCursor(); initSplash(); initChart(); initAdvChart(); initReferenceTable();
+    });
+    </script>
+</body>
+</html>  
